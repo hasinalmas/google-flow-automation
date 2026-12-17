@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Workflow - Flow V1.1.0</title>
+    <link rel="stylesheet" href="../shared/theme.css" />
+    <link rel="stylesheet" href="./workflow.css" />
+  </head>
+  <body>
+    <div id="app" class="wf-root">
+      <!-- Top Toolbar -->
+      <header class="wf-toolbar">
+        <div class="wf-toolbar-left">
+          <div class="wf-brand">
+            <img src="../../../assets/icons/icon48.png" alt="Flow V1" class="wf-logo" />
+            <div>
+              <div class="wf-title-line">
+                <span class="wf-title">Workflow</span>
+                <span id="wf-active-name" class="wf-name-muted"></span>
+              </div>
+              <div id="wf-save-status" class="wf-save-status">All changes saved</div>
+            </div>
+          </div>
+
+          <div class="wf-btn-group">
+            <button id="btn-undo" class="btn btn-sm btn-outline" title="Undo (Ctrl+Z)" disabled>Undo</button>
+            <button id="btn-redo" class="btn btn-sm btn-outline" title="Redo (Ctrl+Shift+Z)" disabled>Redo</button>
+            <span class="wf-sep"></span>
+            <button id="btn-arrange" class="btn btn-sm btn-outline" title="Auto Arrange (Shift+A)">Arrange</button>
+            <button id="btn-fit" class="btn btn-sm btn-outline" title="Fit Everything in View">Fit</button>
+            <button id="btn-example" class="btn btn-sm btn-outline" title="Load Example Workflow">Example</button>
+            <button id="btn-clear-canvas" class="btn btn-sm btn-danger" title="Remove All Nodes">Clear</button>
+          </div>
+        </div>
+
+        <div class="wf-toolbar-right">
+          <button id="btn-details" class="btn btn-sm btn-outline">Details</button>
+          <button id="btn-shortcuts" class="btn btn-sm btn-outline" title="Keyboard Shortcuts (?)">Shortcuts (?)</button>
+          <button id="btn-site-tab" class="btn btn-sm btn-outline">
+            <span id="wf-site-dot" class="status-dot status-dot--warn"></span>
+            <span id="wf-site-text">No Flow tab</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <div class="wf-body">
+        <!-- Left Sidebar: Palette & Library -->
+        <aside class="wf-sidebar">
+          <div class="wf-sidebar-section">
+            <div class="wf-sidebar-head">
+              <h2>Nodes</h2>
+              <p>Click to add, or drag onto canvas</p>
+            </div>
+            <div class="wf-palette" id="node-palette"></div>
+          </div>
+
+          <div class="wf-sidebar-section wf-library-section">
+            <div class="wf-sidebar-head">
+              <div class="row-between">
+                <h2>Your workflows</h2>
+                <span id="wf-lib-count" class="badge badge-neutral">0</span>
+              </div>
+              <p>Saved automatically in local storage</p>
+            </div>
+            <div class="wf-lib-actions">
+              <button id="btn-wf-new" class="btn btn-sm btn-primary flex-1">+ New</button>
+              <button id="btn-wf-import" class="btn btn-sm btn-secondary flex-1">Import</button>
+              <input id="wf-import-input" type="file" accept=".json,application/json" multiple class="hidden" />
+            </div>
+            <ul id="wf-library-list" class="wf-lib-list"></ul>
+          </div>
+        </aside>
+
+        <!-- Canvas Viewport -->
+        <main id="canvas-viewport" class="wf-canvas-viewport">
+          <div id="canvas-grid" class="wf-canvas-grid"></div>
+
+          <!-- Transformable Stage -->
+          <div id="canvas-stage" class="wf-canvas-stage">
+            <svg id="edges-svg" class="wf-edges-svg"></svg>
+            <div id="nodes-layer" class="wf-nodes-layer"></div>
+          </div>
+
+          <!-- Floating Top-Left Run Controls -->
+          <div class="wf-floating-run">
+            <div class="row-gap">
+              <button id="btn-run-all" class="btn btn-primary" title="Run workflow (Ctrl+Enter)">Run all</button>
+              <button id="btn-stop-all" class="btn btn-danger hidden">Stop</button>
+            </div>
+            <button id="btn-wf-bg-mode" class="btn btn-sm btn-secondary">Run in Background</button>
+          </div>
+
+          <!-- Floating Bottom-Right Zoom Controls -->
+          <div class="wf-zoom-hud">
+            <button id="btn-zoom-out" class="btn btn-sm btn-outline">−</button>
+            <span id="zoom-label" class="wf-zoom-label">100%</span>
+            <button id="btn-zoom-in" class="btn btn-sm btn-outline">+</button>
+          </div>
+
+          <!-- Empty Canvas Prompt -->
+          <div id="wf-empty-state" class="wf-empty hidden">
+            <div class="wf-empty-card">
+              <h3>Build your first workflow</h3>
+              <p>Add a Prompt node, connect it to Generate Image or Generate Video, and press Run — or start from the example.</p>
+              <div class="row-gap justify-center mt-2">
+                <button id="btn-empty-add-prompt" class="btn btn-primary btn-sm">+ Add Prompt</button>
+                <button id="btn-empty-example" class="btn btn-secondary btn-sm">Load Example</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- JSON Drop Overlay -->
+          <div id="wf-drop-overlay" class="wf-drop-overlay hidden">
+            <div>
+              <strong>Drop to import workflow (.json)</strong>
+              <p>Opens as a new workflow; your current one stays saved.</p>
+            </div>
+          </div>
+        </main>
+
+        <!-- Right Details Drawer -->
+        <aside id="details-drawer" class="wf-drawer hidden">
+          <div class="wf-drawer-head">
+            <h3>Workflow details</h3>
+            <button id="btn-close-details" class="btn btn-sm btn-outline">✕</button>
+          </div>
+          <div id="details-body" class="wf-drawer-body"></div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Shortcuts Modal -->
+    <div id="shortcuts-modal" class="modal-backdrop hidden">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <span>Keyboard Shortcuts</span>
+          <button id="btn-close-shortcuts" class="btn btn-sm btn-outline">✕</button>
+        </div>
+        <div class="modal-body space-y-2 text-xs" id="shortcuts-list">
+          <div class="shortcut-row"><span>Run workflow</span><kbd>Ctrl + Enter</kbd></div>
+          <div class="shortcut-row"><span>Undo</span><kbd>Ctrl + Z</kbd></div>
+          <div class="shortcut-row"><span>Redo</span><kbd>Ctrl + Shift + Z</kbd></div>
+          <div class="shortcut-row"><span>Copy / Cut / Paste selected</span><kbd>Ctrl + C / X / V</kbd></div>
+          <div class="shortcut-row"><span>Duplicate selected</span><kbd>Ctrl + D</kbd></div>
+          <div class="shortcut-row"><span>Delete selected</span><kbd>Del / Backspace</kbd></div>
+          <div class="shortcut-row"><span>Select all nodes</span><kbd>Ctrl + A</kbd></div>
+          <div class="shortcut-row"><span>Auto arrange</span><kbd>Shift + A</kbd></div>
+          <div class="shortcut-row"><span>Toggle this dialog</span><kbd>?</kbd></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Media Lightbox Modal -->
+    <div id="preview-modal" class="modal-backdrop hidden">
+      <div class="preview-modal-inner">
+        <button id="btn-close-preview" class="preview-close-btn">✕</button>
+        <div id="preview-media-host"></div>
+        <div id="preview-caption" class="preview-caption"></div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <script type="module" src="./workflow.js"></script>
+  </body>
+</html>

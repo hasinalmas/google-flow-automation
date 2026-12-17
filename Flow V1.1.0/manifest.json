@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "Flow V1.1.0 - Personal Flow Automation",
+  "version": "1.1.0",
+  "version_name": "1.1.0",
+  "description": "Personal Google Flow batch automation, frame/component chaining, and visual node workflow builder.",
+  "action": {
+    "default_title": "Flow V1.1.0 - Open Automation Panel",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "src/ui/side-panel/index.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://flow.google.com/*"],
+      "js": ["src/content/loader.js"],
+      "run_at": "document_end",
+      "all_frames": false
+    }
+  ],
+  "offline_enabled": true,
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "tabs",
+    "background",
+    "sidePanel",
+    "activeTab",
+    "downloads",
+    "debugger"
+  ],
+  "host_permissions": [
+    "*://flow.google.com/*",
+    "*://lh3.google.com/*",
+    "*://*.googleusercontent.com/*",
+    "*://*.googlevideo.com/*",
+    "*://flow-content.google/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": ["*://flow.google.com/*"],
+      "resources": [
+        "src/config/constants.js",
+        "src/config/selectors.js",
+        "src/core/dom-query.js",
+        "src/core/mentions.js",
+        "src/content/upload-interceptor.js",
+        "src/content/dom-actions.js",
+        "src/content/automation-engine.js",
+        "src/content/index.js"
+      ],
+      "use_dynamic_url": false
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flow V1.1.0 - Personal Flow Automation</title>
+    <link rel="stylesheet" href="../shared/theme.css" />
+    <link rel="stylesheet" href="./side-panel.css" />
+  </head>
+  <body>
+    <div id="app" class="sp-root">
+      <!-- Not on Flow Overlay -->
+      <div id="not-on-flow-overlay" class="sp-overlay hidden">
+        <div class="sp-overlay-card">
+          <div class="sp-overlay-icon">!</div>
+          <h3>Not on a Flow Project Page</h3>
+          <p>Flow V1 automation runs on <strong>flow.google.com</strong>. Open or switch to a Google Flow tab to run prompts.</p>
+          <div class="sp-overlay-actions">
+            <button id="btn-goto-flow" class="btn btn-primary">Go to Google Flow</button>
+            <button id="btn-dismiss-overlay" class="btn btn-outline btn-sm">Dismiss</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header -->
+      <header class="sp-header">
+        <div class="sp-header-top">
+          <div class="sp-brand">
+            <img src="../../../assets/icons/icon48.png" alt="Flow V1" class="sp-logo" />
+            <div>
+              <div class="sp-title-row">
+                <h1>Flow V1.1.0</h1>
+                <span class="badge badge-primary">v1.1.0</span>
+                <span id="entitlement-pill" class="badge badge-success" title="Personal Unlimited Mode (no daily limit)">Unlimited</span>
+              </div>
+              <p class="sp-subtitle">Batch video &amp; image automation for Google Flow</p>
+            </div>
+          </div>
+          <div class="sp-header-actions">
+            <button id="btn-flow-status" class="btn btn-sm btn-outline" title="Switch to or open Google Flow">
+              <span id="flow-status-dot" class="status-dot status-dot--warn"></span>
+              <span id="flow-status-text">Checking...</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Tabs -->
+      <nav class="sp-tabs" role="tablist">
+        <button class="sp-tab active" data-tab="control" role="tab">Control</button>
+        <button class="sp-tab" data-tab="settings" role="tab">Settings</button>
+        <button class="sp-tab" data-tab="logs" role="tab">
+          Debug Logs <span id="log-count-badge" class="badge badge-neutral">0</span>
+        </button>
+      </nav>
+
+      <!-- Tab Panels -->
+      <main class="sp-main">
+        <!-- CONTROL TAB -->
+        <section id="tab-control" class="sp-panel active">
+          <!-- Mode Selector -->
+          <div class="mode-grid" id="mode-grid"></div>
+
+          <!-- Agent Type Sub-toggle -->
+          <div id="agent-type-bar" class="agent-type-bar hidden">
+            <button id="btn-agent-image" class="btn btn-sm btn-primary">Create Images</button>
+            <button id="btn-agent-video" class="btn btn-sm btn-outline">Create Videos</button>
+          </div>
+
+          <!-- Concurrency & Delay -->
+          <div class="two-col">
+            <div class="card">
+              <label class="field-label" for="ctl-concurrent">Concurrent Prompts</label>
+              <select id="ctl-concurrent" class="select"></select>
+              <p class="field-hint">Prompts processed simultaneously.</p>
+            </div>
+            <div class="card">
+              <label class="field-label">Random Delay (sec)</label>
+              <div class="delay-row">
+                <input id="ctl-delay-min" class="input input-center" type="number" min="0" max="300" />
+                <span class="dim">–</span>
+                <input id="ctl-delay-max" class="input input-center" type="number" min="0" max="300" />
+              </div>
+              <p class="field-hint">Wait between consecutive prompts.</p>
+            </div>
+          </div>
+
+          <!-- Media Upload Section (hidden in textToVideo & textToImage) -->
+          <div id="media-section" class="space-y-2 hidden">
+            <div id="dropzone" class="dropzone" tabindex="0">
+              <input id="media-file-input" type="file" multiple accept="image/*" class="hidden" />
+              <div class="dropzone-title">Click to upload or drag &amp; drop</div>
+              <div id="dropzone-subtitle" class="dropzone-sub">PNG, JPG, WEBP, GIF up to 50MB each</div>
+            </div>
+
+            <div id="uploaded-gallery-card" class="card hidden">
+              <div class="row-between mb-2">
+                <span id="uploaded-count-label" class="field-label">Images (0)</span>
+                <div class="row-gap">
+                  <select id="media-sort" class="select select-compact">
+                    <option value="custom">Custom Order</option>
+                    <option value="name-asc">Name A→Z</option>
+                    <option value="name-desc">Name Z→A</option>
+                    <option value="date-newest">Newest</option>
+                    <option value="date-oldest">Oldest</option>
+                  </select>
+                  <button id="btn-clear-media" class="btn btn-sm btn-outline" title="Remove all uploaded media">Clear</button>
+                </div>
+              </div>
+              <div id="uploaded-grid" class="uploaded-grid"></div>
+            </div>
+
+            <div id="max-images-card" class="card">
+              <label id="max-images-label" class="field-label" for="ctl-max-images">Max Input Images per Prompt</label>
+              <select id="ctl-max-images" class="select"></select>
+            </div>
+          </div>
+
+          <!-- Prompts Card -->
+          <div class="card space-y-2">
+            <div class="row-between">
+              <label class="field-label" for="ctl-prompts">Prompts</label>
+              <div class="row-gap">
+                <input id="txt-file-input" type="file" accept=".txt" class="hidden" />
+                <input id="sheet-file-input" type="file" accept=".csv,.tsv,.xlsx" class="hidden" />
+                <button id="btn-upload-txt" class="btn btn-sm btn-secondary">.txt</button>
+                <button id="btn-upload-sheet" class="btn btn-sm btn-secondary">.xlsx / .csv</button>
+              </div>
+            </div>
+            <textarea
+              id="ctl-prompts"
+              class="textarea"
+              rows="5"
+              placeholder="First prompt...&#10;&#10;Second prompt after a blank line...&#10;&#10;Third prompt."
+            ></textarea>
+            <p class="field-hint">Separate each prompt with a blank line (double Enter).</p>
+
+            <!-- Auto-add uploaded character images by filename -->
+            <div id="auto-char-images-row" class="toggle-box hidden">
+              <div class="toggle-box-text">
+                <div class="toggle-title">Auto-add upload character images</div>
+                <div class="toggle-desc">Attach uploaded images whose filename appears in the prompt.</div>
+              </div>
+              <label class="switch">
+                <input id="ctl-auto-char-images" type="checkbox" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <!-- Google Flow Characters -->
+            <div class="toggle-box-col">
+              <div class="row-between">
+                <div class="toggle-box-text">
+                  <div class="toggle-title">Auto-add Flow character (@mention)</div>
+                  <div class="toggle-desc">Detect saved Flow characters mentioned in each prompt.</div>
+                </div>
+                <label class="switch">
+                  <input id="ctl-char-control" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="row-gap mt-2">
+                <select id="ctl-default-chars" class="select" multiple size="2" title="Default characters (when Auto-add is off)"></select>
+                <button id="btn-scan-chars" class="btn btn-sm btn-secondary">Scan</button>
+              </div>
+              <div id="char-scan-status" class="field-hint"></div>
+            </div>
+
+            <!-- Voice Speaker Control (video modes & agent) -->
+            <div id="speaker-control-box" class="toggle-box-col">
+              <div class="row-between">
+                <div class="toggle-box-text">
+                  <div class="toggle-title">Auto-add voice by speaker</div>
+                  <div class="toggle-desc">Match speaker names (e.g. Aoede, Charon) in prompts.</div>
+                </div>
+                <label class="switch">
+                  <input id="ctl-auto-speaker" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="mt-2">
+                <select id="ctl-default-speaker" class="select"></select>
+              </div>
+              <button id="btn-toggle-speakers" class="link-btn mt-1" type="button">View 24 supported speakers</button>
+              <div id="speakers-directory" class="speakers-dir hidden"></div>
+            </div>
+
+            <!-- Per-prompt Mode & Assignment List -->
+            <div id="per-prompt-section" class="hidden space-y-2">
+              <div class="row-between">
+                <span id="per-prompt-label" class="field-label">Video Mode per Prompt</span>
+                <span id="prompt-count-badge" class="badge badge-primary">0 prompts</span>
+              </div>
+              <div id="per-prompt-list" class="per-prompt-list"></div>
+              <p id="per-prompt-tip" class="field-hint"></p>
+            </div>
+          </div>
+
+          <!-- Output Count & Download Folder -->
+          <div class="two-col">
+            <div class="card">
+              <label class="field-label" for="ctl-output-count">Outputs per Prompt</label>
+              <select id="ctl-output-count" class="select"></select>
+              <p class="field-hint">Items generated per prompt.</p>
+            </div>
+            <div class="card">
+              <label class="field-label" for="ctl-folder">Save to Folder</label>
+              <input id="ctl-folder" class="input" type="text" placeholder="e.g. my-project" />
+              <p class="field-hint">Subfolder inside Chrome Downloads.</p>
+            </div>
+          </div>
+
+          <div class="card row-between">
+            <div>
+              <div class="toggle-title">Auto change file name</div>
+              <div class="toggle-desc">Prefix files with 001_prompt-slug_a.mp4</div>
+            </div>
+            <label class="switch">
+              <input id="ctl-auto-rename" type="checkbox" />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <!-- Validation Banner -->
+          <div id="validation-banner" class="banner banner-warn hidden"></div>
+
+          <!-- Prompt Group Queue -->
+          <div class="card space-y-2">
+            <div class="row-between">
+              <span class="field-label">Prompt Queue</span>
+              <span id="queue-active-count" class="field-hint">0 active</span>
+            </div>
+            <div id="queue-list" class="queue-list">
+              <div class="empty-muted">No prompt groups queued yet.</div>
+            </div>
+          </div>
+
+          <!-- Run & Workflow Actions -->
+          <div class="action-dock card">
+            <div class="action-grid">
+              <button id="btn-clear-prompts" class="btn btn-outline">Clear</button>
+
+              <!-- Run Button with Hover Range Popover -->
+              <div id="run-wrapper" class="popover-anchor">
+                <div id="range-popover" class="hover-popover hidden">
+                  <div class="popover-title" id="range-popover-title">Total prompts: 0</div>
+                  <div class="range-inputs">
+                    <div>
+                      <label class="field-hint" for="range-start">Start</label>
+                      <input id="range-start" class="input input-center" type="number" min="1" value="1" />
+                    </div>
+                    <span class="dim">to</span>
+                    <div>
+                      <label class="field-hint" for="range-end">End</label>
+                      <input id="range-end" class="input input-center" type="number" min="1" value="1" />
+                    </div>
+                  </div>
+                  <div id="range-info-text" class="popover-sub">Will execute prompts 1 to 1</div>
+                </div>
+                <button id="btn-run" class="btn btn-primary w-full">Run</button>
+              </div>
+            </div>
+
+            <div class="action-grid mt-2">
+              <!-- Workflow Button with Hover Convert Popover -->
+              <div id="workflow-wrapper" class="popover-anchor">
+                <div id="convert-popover" class="hover-popover hidden">
+                  <div class="popover-title">Convert to Workflow</div>
+                  <div class="popover-sub">Send current prompts and images as connected nodes in the visual editor.</div>
+                  <button id="btn-convert-workflow" class="btn btn-primary btn-sm w-full mt-2">Convert &amp; Open</button>
+                  <div id="convert-summary" class="popover-sub mt-1"></div>
+                </div>
+                <button id="btn-open-workflow" class="btn btn-secondary w-full">Workflow Editor</button>
+              </div>
+
+              <button id="btn-bg-mode" class="btn btn-outline w-full" title="Keep Google Flow active when tab is in background">
+                Run in Background
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS TAB -->
+        <section id="tab-settings" class="sp-panel space-y-2">
+          <div class="card space-y-3" id="settings-form"></div>
+
+          <div class="card space-y-2">
+            <div class="row-between">
+              <div>
+                <div class="toggle-title">Advanced: DOM Selectors Override</div>
+                <div class="toggle-desc">Customize Google Flow CSS/jQuery selectors locally if Flow's UI updates.</div>
+              </div>
+              <button id="btn-toggle-selectors" class="btn btn-sm btn-outline">Edit</button>
+            </div>
+            <div id="selectors-editor-box" class="hidden space-y-2">
+              <textarea id="selectors-json" class="textarea mono" rows="10"></textarea>
+              <div class="row-gap justify-end">
+                <button id="btn-reset-selectors" class="btn btn-sm btn-outline">Reset Default Selectors</button>
+                <button id="btn-save-selectors" class="btn btn-sm btn-primary">Save Selectors</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row-between gap-2">
+            <button id="btn-open-chrome-dl" class="btn btn-secondary btn-sm">Chrome Downloads</button>
+            <div class="row-gap">
+              <button id="btn-reset-settings" class="btn btn-danger btn-sm">Reset Defaults</button>
+              <button id="btn-save-settings" class="btn btn-primary btn-sm">Save Settings</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- DEBUG LOGS TAB -->
+        <section id="tab-logs" class="sp-panel space-y-2">
+          <div class="card row-between">
+            <div class="row-gap">
+              <select id="log-filter" class="select select-compact">
+                <option value="all">All Levels</option>
+                <option value="info">Info</option>
+                <option value="warn">Warnings</option>
+                <option value="error">Errors</option>
+              </select>
+              <label class="row-gap text-xs">
+                <input id="log-autoscroll" type="checkbox" checked />
+                <span>Auto-scroll</span>
+              </label>
+            </div>
+            <div class="row-gap">
+              <button id="btn-copy-logs" class="btn btn-sm btn-secondary">Copy</button>
+              <button id="btn-clear-logs" class="btn btn-sm btn-outline">Clear</button>
+            </div>
+          </div>
+          <div id="logs-container" class="logs-box">
+            <div class="empty-muted">No logs yet. Start an automation run to see live activity.</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Spreadsheet Import Modal -->
+    <div id="sheet-modal" class="modal-backdrop hidden">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <span>Import Prompts from Spreadsheet</span>
+          <button id="btn-close-sheet-modal" class="btn btn-sm btn-outline">✕</button>
+        </div>
+        <div class="modal-body space-y-3">
+          <div>
+            <label class="field-label" for="sheet-select">Sheet</label>
+            <select id="sheet-select" class="select"></select>
+          </div>
+          <div>
+            <label class="field-label" for="column-select">Column</label>
+            <select id="column-select" class="select"></select>
+          </div>
+          <div>
+            <span class="field-label">Preview</span>
+            <div id="sheet-preview" class="sheet-preview"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-cancel-sheet" class="btn btn-outline btn-sm">Cancel</button>
+          <button id="btn-confirm-sheet" class="btn btn-primary btn-sm">Import Prompts</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <script type="module" src="./side-panel.js"></script>
+  </body>
+</html>
